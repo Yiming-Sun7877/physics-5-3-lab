@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="5.3直线运动实验室">
+<title>5.3 直线运动 · 亮色 2D+3D 物理交互实验室（金琦专属）</title>
+<style>
+:root {
+  --bg: #f3f6fb; --card: #ffffff; --soft: #f8fafc; --border: #dde5f0;
+  --text: #0f172a; --muted: #64748b;
+  --blue: #0284c7; --blue-bg: #e0f2fe;
+  --amber: #d97706; --amber-bg: #fef3c7;
+  --red: #e11d48; --red-bg: #ffe4e6;
+  --green: #059669; --green-bg: #dcfce7;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  touch-action: manipulation; overscroll-behavior: none;
+}
+.app {
+  max-width: 1180px; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 11px; min-height: 100dvh;
+}
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  background: #0f172a; color: #ffffff; font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+}
+.title { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); }
+.guess-toggle {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; min-height: 40px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); transition: all 150ms ease;
+}
+.guess-toggle.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 780px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tab-btn {
+  appearance: none; border: 1.5px solid var(--border); background: var(--card); color: var(--muted);
+  border-radius: 13px; padding: 10px 10px; min-height: 50px; font-size: 13.5px; font-weight: 800;
+  cursor: pointer; transition: all 150ms ease; text-align: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.tab-btn small { display: block; font-size: 11px; font-weight: 600; margin-top: 2px; opacity: 0.85; }
+.tab-btn.active {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+  border-color: #0284c7; color: #ffffff; box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+}
+.workspace {
+  display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(305px, 0.92fr);
+  gap: 13px; align-items: stretch; flex: 1;
+}
+@media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+.stage-card {
+  position: relative; background: var(--card); border: 1.5px solid var(--border);
+  border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); overflow: hidden; min-height: 510px;
+}
+.stage-topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 2px; }
+.pill-tag { font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.tag-3d { background: #e0f2fe; color: #0369a1; }
+.tag-mix { background: #ede9fe; color: #6d28d9; }
+.tag-2d { background: #dcfce7; color: #047857; }
+.stage-sub { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.split-stage { display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 10px; flex: 1; min-height: 455px; }
+@media (max-width: 680px) { .split-stage { grid-template-columns: 1fr; } }
+.canvas-wrap-3d {
+  position: relative; width: 100%; flex: 1; min-height: 430px; border-radius: 12px;
+  overflow: hidden; background: #f1f5fb; border: 1px solid #e2e8f0; touch-action: none; cursor: grab;
+}
+.canvas-wrap-3d:active { cursor: grabbing; }
+.canvas-2d { width: 100%; height: 100%; display: block; border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; }
+.ctrl-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 18px; padding: 14px;
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+.ctrl-block { background: var(--soft); border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px; }
+.ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+.val-blue { color: var(--blue); }
+.val-amber { color: var(--amber); }
+input[type="range"] { width: 100%; height: 30px; accent-color: var(--blue); cursor: pointer; }
+.mini-tip { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+.btn-row { display: grid; gap: 7px; }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chip-btn {
+  appearance: none; border: 1.5px solid var(--border); background: #ffffff; color: #334155;
+  border-radius: 10px; padding: 8px 6px; min-height: 42px; font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: all 140ms ease;
+}
+.chip-btn.active { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+.chip-btn.warn.active { background: #fef3c7; border-color: #d97706; color: #92400e; }
+.chip-btn.danger.active { background: #ffe4e6; border-color: #e11d48; color: #be123c; }
+.action-btn {
+  appearance: none; width: 100%; border: none; background: #0f172a; color: #ffffff;
+  border-radius: 10px; padding: 10px 10px; min-height: 42px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.answer-card {
+  background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 13px; padding: 12px 13px;
+  flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+}
+.answer-card.veiled { background: #fffbeb; border: 1.5px dashed #f59e0b; }
+.veil-cover { text-align: center; padding: 8px 4px; }
+.veil-title { font-size: 14px; font-weight: 800; color: #92400e; margin-bottom: 6px; }
+.veil-sub { font-size: 12.5px; color: #78350f; line-height: 1.5; margin-bottom: 12px; }
+.reveal-btn {
+  appearance: none; border: none; background: #f59e0b; color: #ffffff;
+  font-size: 13.5px; font-weight: 800; padding: 10px 18px; min-height: 42px;
+  border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.32);
+}
+.formula-line {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 800;
+  color: #0f172a; background: #ffffff; border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: 9px; line-height: 1.48;
+}
+.tag-ok { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--green-bg); color: var(--green); font-size: 11px; margin-left: 4px; }
+.explain-txt { font-size: 12.8px; line-height: 1.58; color: #334155; }
+.explain-txt strong { color: #0f172a; }
+.explain-txt .bad { color: var(--red); font-weight: 800; }
+.slogan-box {
+  margin-top: 6px; background: #0f172a; color: #fde047; font-weight: 800; font-size: 12.5px;
+  text-align: center; padding: 8px 10px; border-radius: 9px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="badge">● 金琦专属 · 八上物理 5.3</span>
+      <h1 class="title">直线运动 · 2D+3D 互动物理实验室</h1>
+    </div>
+    <button class="guess-toggle" id="guess-btn">🎓 先猜后验模式：关闭</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="1">① 3D 气泡实验<small>倾斜减慢 + 实时 s-t 描点</small></button>
+    <button class="tab-btn" data-tab="2">② 频闪照相机<small>匀速/加速/减速 · 数间隔</small></button>
+    <button class="tab-btn" data-tab="3">③ s-t 与 v-t 互译<small>横线/交点/折线三大坑</small></button>
+    <button class="tab-btn" data-tab="4">④ 斜面均速 &amp; 大桥<small>vBC&gt;vAC&gt;vAB + 建模</small></button>
+  </div>
+
+  <div class="workspace">
+    <div class="stage-card" id="stage-card"></div>
+    <div class="ctrl-card" id="ctrl-card"></div>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+function createOrbitRig(domEl, camera, opts) {
+  const cur = { theta: opts.theta, phi: opts.phi, dist: opts.dist, target: opts.target.clone() };
+  const goal = { theta: opts.theta, phi: opts.phi, dist: opts.dist, target: opts.target.clone() };
+  const minDist = opts.minDist || 4, maxDist = opts.maxDist || 18;
+  const pointers = new Map();
+  let lastPinch = 0;
+
+  domEl.addEventListener("pointerdown", (e) => { domEl.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastPinch = 0; });
+  domEl.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      goal.theta -= dx * 0.0085;
+      goal.phi = Math.max(0.18, Math.min(Math.PI - 0.18, goal.phi - dy * 0.0085));
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinch > 0) goal.dist = Math.max(minDist, Math.min(maxDist, goal.dist * (lastPinch / Math.max(d, 10))));
+      lastPinch = d;
+    }
+  });
+  const endPtr = (e) => { pointers.delete(e.pointerId); lastPinch = 0; };
+  domEl.addEventListener("pointerup", endPtr);
+  domEl.addEventListener("pointercancel", endPtr);
+  domEl.addEventListener("wheel", (e) => { e.preventDefault(); goal.dist = Math.max(minDist, Math.min(maxDist, goal.dist + e.deltaY * 0.008)); }, { passive: false });
+
+  function apply() {
+    const sinP = Math.sin(cur.phi);
+    camera.position.set(
+      cur.target.x + cur.dist * sinP * Math.sin(cur.theta),
+      cur.target.y + cur.dist * Math.cos(cur.phi),
+      cur.target.z + cur.dist * sinP * Math.cos(cur.theta)
+    );
+    camera.lookAt(cur.target);
+  }
+  apply();
+  return {
+    flyTo(theta, phi, dist, target) { goal.theta = theta; goal.phi = phi; goal.dist = dist; if (target) goal.target.copy(target); },
+    update() {
+      const k = 0.14;
+      cur.theta += (goal.theta - cur.theta) * k;
+      cur.phi += (goal.phi - cur.phi) * k;
+      cur.dist += (goal.dist - cur.dist) * k;
+      cur.target.lerp(goal.target, k);
+      apply();
+    }
+  };
+}
+
+
+const Station1 = (() => {
+  let renderer, scene, camera, rig, rafId = 0, disposed = false;
+  let tubeGroup, bubbleMesh, blocksGroup, stage3dEl, graphCanvas, ctrlEl;
+  let lastTs = 0;
+
+  // Tube length = 120 cm (0..120 cm). Starting mark O is at 20 cm from right/bottom end!
+  // Markings O(0), 20, 40, 60, 80 cm span tube positions 20..100 cm.
+  // Tilt levels: 1 = gentle (1 block, ~10 deg, v = 4 cm/s -> 20cm per 5s, easy to time!),
+  //              2 = medium (2 blocks, ~24 deg, v = 8 cm/s -> 20cm per 2.5s),
+  //              3 = steep (vertical-ish ~65 deg, v = 16 cm/s -> too fast, hard to time!)
+  const TILT_CFG = {
+    1: { blocks: 1, deg: 11, vCm: 4.0, label: "缓坡（1 块垫木 · 易计时）", color: "#059669" },
+    2: { blocks: 2, deg: 25, vCm: 8.0, label: "中坡（2 块垫木）", color: "#0284c7" },
+    3: { blocks: 4, deg: 58, vCm: 16.0, label: "陡坡（太快 · 难按停表！）", color: "#e11d48" }
+  };
+
+  const state = {
+    tilt: 1,         // 1 | 2 | 3
+    running: false,
+    posCm: -18,      // -18 cm (rightmost start) -> 0 cm (mark O, timer starts!) -> 85 cm
+    tSinceO: 0,
+    samples: [],     // [{s:0,t:0}, {s:20,t:...}, ...]
+    revealed: false
+  };
+
+  function makeTubeScaleTex() {
+    const c = document.createElement("canvas");
+    c.width = 1200; c.height = 180;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillRect(0, 0, c.width, c.height);
+    // Tube local x from -60cm (left/top high end, 100cm mark) to +60cm (right/low end, -20cm start)
+    // Wait: let's match textbook Fig 5-26: right end is LOW (0), left end is HIGH (80 cm)!
+    // So bubble travels RIGHT -> LEFT (uphill along tilted glass tube)!
+    // Map tube cm u in [-20, 100] (120 cm total) to canvas x from right(1200) to left(0):
+    // u = -20 -> x = 1200; u = 0 (O) -> x = 1000; u = 20 -> 800; u = 40 -> 600; u = 60 -> 400; u = 80 -> 200; u = 100 -> 0.
+    for (let u = -20; u <= 100; u += 2) {
+      const x = 1200 - (u + 20) * 10;
+      const is20 = (u >= 0 && u <= 80 && u % 20 === 0);
+      const is10 = (u >= 0 && u <= 80 && u % 10 === 0);
+      ctx.strokeStyle = is20 ? "#e11d48" : (is10 ? "#0f172a" : "#94a3b8");
+      ctx.lineWidth = is20 ? 5 : (is10 ? 3 : 1.5);
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, is20 ? 75 : (is10 ? 48 : 28));
+      ctx.stroke();
+      if (is20) {
+        ctx.fillStyle = u === 0 ? "#e11d48" : "#0f172a";
+        ctx.font = "bold 46px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(u === 0 ? "O" : String(u), x, 138);
+      }
+    }
+    ctx.fillStyle = "#64748b";
+    ctx.font = "bold 32px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("cm", 28, 136);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function build3D() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1f5fb);
+
+    const w = stage3dEl.clientWidth || 360;
+    const h = stage3dEl.clientHeight || 430;
+    camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    renderer.shadowMap.enabled = true;
+    stage3dEl.innerHTML = "";
+    stage3dEl.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.0));
+    const key = new THREE.DirectionalLight(0xfffaf0, 0.9);
+    key.position.set(4, 9, 7);
+    key.castShadow = true;
+    scene.add(key);
+
+    // Table surface
+    const table = new THREE.Mesh(
+      new THREE.BoxGeometry(11.5, 0.3, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 })
+    );
+    table.position.set(0, -1.6, 0);
+    table.receiveShadow = true;
+    scene.add(table);
+
+    blocksGroup = new THREE.Group();
+    scene.add(blocksGroup);
+
+    // Pivot group at right low end of glass tube: (x = +3.4, y = -1.32, z = 0)
+    // Tube length = 6.8 world units (representing 120 cm -> 1 cm = 6.8/120 = 0.05667 world units)
+    tubeGroup = new THREE.Group();
+    tubeGroup.position.set(3.4, -1.32, 0);
+    scene.add(tubeGroup);
+
+    // Water inside tube (light sky blue translucent cylinder)
+    const waterGeo = new THREE.CylinderGeometry(0.18, 0.18, 6.65, 24);
+    waterGeo.rotateZ(Math.PI / 2);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc, transparent: true, opacity: 0.42, roughness: 0.15
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.set(-3.4, 0, 0);
+    tubeGroup.add(waterMesh);
+
+    // Outer glass shell
+    const glassGeo = new THREE.CylinderGeometry(0.22, 0.22, 6.8, 28, 1, true);
+    glassGeo.rotateZ(Math.PI / 2);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide
+    });
+    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
+    glassMesh.position.set(-3.4, 0, 0);
+    tubeGroup.add(glassMesh);
+
+    // Rubber stoppers at both ends
+    const stopMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    for (const sx of [-6.82, 0.02]) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.28, 20), stopMat);
+      st.rotation.z = Math.PI / 2;
+      st.position.set(sx, 0, 0);
+      tubeGroup.add(st);
+    }
+
+    // Scale strip attached right beneath tube
+    const scaleTex = makeTubeScaleTex();
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 0.62),
+      new THREE.MeshBasicMaterial({ map: scaleTex, side: THREE.DoubleSide })
+    );
+    strip.position.set(-3.4, -0.52, 0.1);
+    tubeGroup.add(strip);
+
+    // Ring markers around glass tube at O(0), 20, 40, 60, 80 cm
+    for (const u of [0, 20, 40, 60, 80]) {
+      const lx = -((u + 20) / 120) * 6.8;
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.23, 0.022, 10, 28),
+        new THREE.MeshBasicMaterial({ color: u === 0 ? 0xe11d48 : 0x0f172a })
+      );
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(lx, 0, 0);
+      tubeGroup.add(ring);
+    }
+
+    // Glowing pearl-white air bubble inside tube (sits slightly near upper glass wall!)
+    bubbleMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbae6fd, emissiveIntensity: 0.35, roughness: 0.1 })
+    );
+    bubbleMesh.scale.set(1.55, 0.85, 0.85);
+    tubeGroup.add(bubbleMesh);
+
+    rig = createOrbitRig(renderer.domElement, camera, {
+      theta: 0.05, phi: 1.48, dist: 15.2,
+      target: new THREE.Vector3(0.0, -0.55, 0),
+      minDist: 7.5, maxDist: 22
+    });
+
+    applyTiltAndBubble();
+  }
+
+  function applyTiltAndBubble() {
+    if (!tubeGroup) return;
+    const cfg = TILT_CFG[state.tilt];
+    const rad = (cfg.deg * Math.PI) / 180;
+    // Rotate counter-clockwise around Z? Wait: tube goes from (0,0) to (-6.8, 0).
+    // Rotating by -rad raises the LEFT end (-6.8) upward: y = (-6.8)*sin(-rad) = +6.8*sin(rad)!
+    tubeGroup.rotation.z = -rad;
+
+    // Update wood blocks under left support point (at local x = -5.4)
+    while (blocksGroup.children.length) blocksGroup.remove(blocksGroup.children[0]);
+    const supX = 3.4 - 5.4 * Math.cos(rad);
+    const supY = -1.32 + 5.4 * Math.sin(rad) - 0.25;
+    const stackH = Math.max(0.2, supY - (-1.45));
+    const nBlk = cfg.blocks;
+    const bh = stackH / nBlk;
+    const blkMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 });
+    for (let i = 0; i < nBlk; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.95, Math.max(0.12, bh - 0.03), 0.9), blkMat);
+      m.position.set(supX, -1.45 + (i + 0.5) * bh, 0);
+      m.castShadow = true;
+      blocksGroup.add(m);
+    }
+
+    // Position bubble along tube (u in [-18, 86])
+    const lx = -((state.posCm + 20) / 120) * 6.8;
+    bubbleMesh.position.set(lx, 0.04, 0);
+  }
+
+  function drawGraph() {
+    if (!graphCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = graphCanvas.clientWidth || 700, H = graphCanvas.clientHeight || 235;
+    graphCanvas.width = Math.round(W * dpr); graphCanvas.height = Math.round(H * dpr);
+    const ctx = graphCanvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("同步描点：气泡运动的 s-t 图像（左）与原书表 1 / 表 2 实时数据（右）", 14, 21);
+
+    // Left side: s-t graph
+    const ox = 46, oy = H - 28, gw = Math.min(285, W * 0.42), gh = H - 68;
+    const tMax = 22, sMax = 80;
+    const toX = (t) => ox + (t / tMax) * gw;
+    const toY = (s) => oy - (s / sMax) * gh;
+
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    for (let s = 20; s <= 80; s += 20) { ctx.beginPath(); ctx.moveTo(ox, toY(s)); ctx.lineTo(ox + gw, toY(s)); ctx.stroke(); }
+    for (let t = 5; t <= 20; t += 5) { ctx.beginPath(); ctx.moveTo(toX(t), oy); ctx.lineTo(toX(t), oy - gh); ctx.stroke(); }
+
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ox, oy - gh - 8); ctx.lineTo(ox, oy); ctx.lineTo(ox + gw + 10, oy); ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 10.5px Arial, sans-serif"; ctx.textAlign = "right";
+    for (let s = 0; s <= 80; s += 20) ctx.fillText(String(s), ox - 6, toY(s) + 3.5);
+    ctx.fillText("s/cm", ox + 16, oy - gh - 10);
+
+    ctx.textAlign = "center";
+    for (let t = 5; t <= 20; t += 5) ctx.fillText(String(t), toX(t), oy + 14);
+    ctx.fillText("t/s", ox + gw + 16, oy + 4);
+
+    const cfg = TILT_CFG[state.tilt];
+    if (state.posCm >= 0) {
+      const sNow = Math.min(80, state.posCm);
+      const tNow = Math.min(80 / cfg.vCm, state.tSinceO);
+      ctx.strokeStyle = cfg.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(tNow), toY(sNow)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(toX(tNow), toY(sNow), 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#e11d48"; ctx.fill();
+    }
+    for (const pt of state.samples) {
+      ctx.beginPath(); ctx.arc(toX(pt.t), toY(pt.s), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = cfg.color; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    // Right side: Live data table
+    const tx = ox + gw + 36, tw = W - tx - 14, ty = 34, th = H - 48;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "left";
+    const statusTxt = state.posCm < 0
+      ? "⏳ 起跑区稳速中…（过红环 O 才计时！）"
+      : `⏱ 过 O 用时 t = ${state.tSinceO.toFixed(1)} s ｜ s = ${Math.min(80, Math.max(0, state.posCm)).toFixed(0)} cm`;
+    ctx.fillText(statusTxt, tx + 12, ty + 24);
+
+    const cols = ["s/cm", "0", "20", "40", "60", "80"];
+    const colW = (tw - 16) / 6;
+    ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 6; i++) {
+      const cx = tx + 8 + (i + 0.5) * colW;
+      ctx.fillStyle = "#475569"; ctx.fillText(cols[i], cx, ty + 54);
+      if (i === 0) {
+        ctx.fillText("累计 t/s", cx, ty + 84);
+        ctx.fillText("区间 v", cx, ty + 114);
+      } else {
+        const sTarget = (i - 1) * 20;
+        const found = state.samples.find(p => p.s === sTarget);
+        ctx.fillStyle = found ? "#0284c7" : "#94a3b8";
+        ctx.fillText(found ? found.t.toFixed(1) : "—", cx, ty + 84);
+        ctx.fillStyle = (i > 1 && found) ? cfg.color : "#94a3b8";
+        ctx.fillText((i > 1 && found) ? cfg.vCm.toFixed(0) + "cm/s" : "—", cx, ty + 114);
+      }
+    }
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("每 20 cm 用时相等 → 过原点斜线 → 匀速直线运动！", tx + tw / 2, ty + th - 16);
+  }
+
+  function renderControls() {
+    const cfg = TILT_CFG[state.tilt];
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 调节玻璃管倾角（原书必考误差！）</span></div>
+        <div class="btn-row cols-3">
+          <button class="chip-btn ${state.tilt === 1 ? "active" : ""}" id="s1-t1">缓坡 1 块木</button>
+          <button class="chip-btn ${state.tilt === 2 ? "warn active" : ""}" id="s1-t2">中坡 2 块木</button>
+          <button class="chip-btn ${state.tilt === 3 ? "danger active" : ""}" id="s1-t3">陡坡（太快）</button>
+        </div>
+        <div class="mini-tip">当前：${cfg.label}，气泡匀速速度 v = ${cfg.vCm.toFixed(1)} cm/s。</div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 翻转释放气泡 &amp; 自动同步描点</span></div>
+        <div class="btn-row cols-2">
+          <button class="action-btn" id="s1-run">${state.running ? "⏸ 暂停观察" : "▶ 放平释放气泡"}</button>
+          <button class="chip-btn" id="s1-rst">↺ 气泡回右端</button>
+        </div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：气泡实验两大必考追问！</div>
+            <div class="veil-sub">① 为什么玻璃管要垫木块微微倾斜，而不直接竖直立着测？<br>② 为什么起点 O 不画在玻璃管最右端？</div>
+            <button class="reveal-btn" id="s1-rev">揭晓实验铁律</button>
+          </div>
+        ` : `
+          <div class="formula-line">
+            s-t 图像 = 过原点的倾斜直线 <span class="tag-ok">路程与时间成正比</span><br>
+            各区间速度相等：v = ${cfg.vCm.toFixed(1)} cm/s = ${(cfg.vCm/100).toFixed(2)} m/s
+          </div>
+          <div class="explain-txt">
+            <strong>① 为什么要缓坡倾斜？</strong>减慢气泡运动速度、拉长经过各标记点的时间，<strong>便于计时、减小误差</strong>！<br>
+            <strong>② 为什么起点 O 离右端留一段距离？</strong>气泡刚启动时速度不稳定（先加速），走一段达到<strong>匀速后再从 O 计时</strong>！
+          </div>
+          <div class="slogan-box">💡 缓坡放慢减误差 · 过 O 稳速再计时 · 过原点斜线 = 匀速</div>
+        `}
+      </div>
+    `;
+
+    const setTilt = (t) => { state.tilt = t; state.running = false; state.posCm = -18; state.tSinceO = 0; state.samples = []; applyTiltAndBubble(); drawGraph(); renderControls(); };
+    document.getElementById("s1-t1").onclick = () => setTilt(1);
+    document.getElementById("s1-t2").onclick = () => setTilt(2);
+    document.getElementById("s1-t3").onclick = () => setTilt(3);
+    document.getElementById("s1-run").onclick = () => {
+      if (!state.running && state.posCm >= 84) { state.posCm = -18; state.tSinceO = 0; state.samples = []; }
+      state.running = !state.running;
+      lastTs = performance.now();
+      renderControls();
+    };
+    document.getElementById("s1-rst").onclick = () => setTilt(state.tilt);
+    const rev = document.getElementById("s1-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.running) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000) * 1.6; // slightly brisk for crisp class demo
+      const cfg = TILT_CFG[state.tilt];
+      // Before O (-18..0), bubble gently accelerates from 0.4v to 1.0v
+      const speed = state.posCm < 0 ? cfg.vCm * (0.45 + 0.55 * ((state.posCm + 18) / 18)) : cfg.vCm;
+      const prevPos = state.posCm;
+      state.posCm += speed * dt;
+      if (state.posCm >= 0) {
+        if (prevPos < 0) {
+          state.tSinceO = (state.posCm / cfg.vCm);
+          state.samples = [{ s: 0, t: 0 }];
+        } else {
+          state.tSinceO += dt;
+        }
+        for (const m of [20, 40, 60, 80]) {
+          if (state.posCm >= m && !state.samples.some(p => p.s === m)) {
+            state.samples.push({ s: m, t: m / cfg.vCm });
+          }
+        }
+      }
+      if (state.posCm >= 85) {
+        state.posCm = 85;
+        state.running = false;
+        renderControls();
+      }
+      applyTiltAndBubble();
+      drawGraph();
+    }
+    lastTs = ts;
+    rig.update();
+    renderer.render(scene, camera);
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-mix">真 3D 玻璃管 + 2D 实时 s-t 描点</span>
+          <span class="stage-sub">原书 p.135–136 学生实验 · 研究气泡的运动速度</span>
+        </div>
+        <div style="display:grid;grid-template-rows:0.95fr 1.05fr;gap:10px;flex:1;min-height:460px;">
+          <div class="canvas-wrap-3d" id="s1-3d" style="min-height:205px;"></div>
+          <canvas class="canvas-2d" id="s1-graph"></canvas>
+        </div>
+      `;
+      stage3dEl = document.getElementById("s1-3d");
+      graphCanvas = document.getElementById("s1-graph");
+      build3D(); drawGraph(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); if (renderer) renderer.dispose(); },
+    setState(patch) { Object.assign(state, patch); applyTiltAndBubble(); drawGraph(); renderControls(); },
+    onResize() {
+      if (renderer && stage3dEl) {
+        const w = stage3dEl.clientWidth || 360, h = stage3dEl.clientHeight || 430;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      }
+      drawGraph();
+    }
+  };
+})();
+
+
+const Station2 = (() => {
+  let canvas, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+
+  const MODES = {
+    uniform: {
+      name: "① 匀速直线运动",
+      dt: 0.5, // s per flash
+      positionsCm: [0, 15, 30, 45, 60, 75], // equal spacing = 15 cm per 0.5 s => 30 cm/s = 0.30 m/s
+      verdict: "相邻间距完全相等（每 0.5 s 走 15 cm）→ 匀速直线运动！",
+      trap: "提醒：若题干只说“第 1 s 走 1 m、第 2 s 走 1 m”，只能说【可能】做匀速直线运动（每 1 s 内部仍可能变速）。"
+    },
+    accel: {
+      name: "② 加速下落（原书苹果频闪照）",
+      dt: 0.1, // s per flash
+      positionsCm: [0, 5, 15, 30, 50, 75], // gaps: 5, 10, 15, 20, 25 cm -> getting larger!
+      verdict: "等时间间隔内，相邻间距越来越大（5→10→15→20→25 cm）→ 加速直线运动！",
+      trap: "全段 AF（5 个时间间隔 = 0.5 s，注意不是 6 个！）走 75 cm → 全程平均速度 = 0.75 m / 0.5 s = 1.50 m/s。"
+    },
+    cone: {
+      name: "③ 先加速后匀速（真实纸锥/雨滴）",
+      dt: 0.2,
+      positionsCm: [0, 6, 18, 36, 54, 72], // gaps: 6, 12, 18, 18, 18 cm!
+      verdict: "前段间距变大（6→12→18 cm）为加速；后段间距相等（18→18→18 cm）为匀速！",
+      trap: "后段匀速速度 v = 18 cm / 0.2 s = 90 cm/s = 0.90 m/s；全程平均速度 < 后段匀速速度！"
+    },
+    decel: {
+      name: "④ 刹车减速运动",
+      dt: 0.5,
+      positionsCm: [0, 25, 45, 60, 70, 75], // gaps: 25, 20, 15, 10, 5 cm!
+      verdict: "等时间间隔内，相邻间距越来越小（25→20→15→10→5 cm）→ 减速直线运动！",
+      trap: "不要看点越密就以为时间变短！频闪灯闪烁间隔 Δt 永远不变，点越密说明走得越慢！"
+    }
+  };
+
+  const state = {
+    mode: "accel",
+    shownFrames: 6,   // 1..6 (animatable!)
+    playing: false,
+    playTimer: 0,
+    selA: 0,          // selected start frame index for average speed calc
+    selB: 5,          // selected end frame index
+    revealed: false
+  };
+
+  function draw() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 720, H = canvas.clientHeight || 455;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const spec = MODES[state.mode];
+    const pts = spec.positionsCm;
+    const labels = ["A", "B", "C", "D", "E", "F"];
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(`频闪照相机（每 ${spec.dt} s 自动闪光拍 1 次，成在同一底片上）— ${spec.name}`, 16, 26);
+
+    // Dark photo strip backdrop (just like real stroboscopic photograph in textbook Fig 5-28!)
+    const px0 = 42, px1 = W - 42, stripY = 54, stripH = 148;
+    const stripW = px1 - px0;
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(px0 - 16, stripY, stripW + 32, stripH, 12); ctx.fill();
+
+    // Map cm in [0, 80] to [px0 + 18, px1 - 18]
+    const toX = (cm) => (px0 + 18) + (cm / 80) * (stripW - 50);
+
+    // Strobe ruler along bottom of photo strip
+    const ry = stripY + stripH - 36;
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(px0, ry, stripW, 24);
+    for (let cm = 0; cm <= 80; cm += 5) {
+      const x = toX(cm);
+      const is10 = cm % 10 === 0;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = is10 ? 1.8 : 1;
+      ctx.beginPath(); ctx.moveTo(x, ry); ctx.lineTo(x, ry + (is10 ? 11 : 6)); ctx.stroke();
+      if (is10) {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 10px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(cm), x, ry + 21);
+      }
+    }
+    ctx.fillStyle = "#64748b"; ctx.font = "bold 9.5px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText("cm", px1 - 2, ry + 21);
+
+    // Draw each captured frame ball/apple!
+    const ballY = stripY + 62;
+    for (let i = 0; i < state.shownFrames; i++) {
+      const x = toX(pts[i]);
+      const isSel = (i === state.selA || i === state.selB);
+      // Drop line to ruler
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = isSel ? "#fde047" : "rgba(255,255,255,0.35)";
+      ctx.lineWidth = isSel ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x, ballY + 14); ctx.lineTo(x, ry); ctx.stroke();
+      ctx.restore();
+
+      // Object circle (apple-red for accel, sky-blue otherwise)
+      ctx.beginPath(); ctx.arc(x, ballY, 15, 0, Math.PI * 2);
+      ctx.fillStyle = state.mode === "accel" ? "#ef4444" : "#38bdf8";
+      ctx.fill();
+      ctx.lineWidth = isSel ? 3 : 1.5;
+      ctx.strokeStyle = isSel ? "#fde047" : "#ffffff";
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(labels[i], x, ballY + 4.5);
+
+      // Frame time stamp above
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 10px ui-monospace, monospace";
+      ctx.fillText((i * spec.dt).toFixed(1) + "s", x, ballY - 22);
+    }
+
+    // === GAP BREAKDOWN BAR BELOW PHOTO STRIP (Breaks "间隔数 = 点数 - 1"!) ===
+    const gy = 248;
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("相邻频闪间距拆解（每一段的时间都相同：Δt = " + spec.dt + " s）：", 18, gy - 14);
+
+    for (let i = 0; i < state.shownFrames - 1; i++) {
+      const x1 = toX(pts[i]), x2 = toX(pts[i + 1]);
+      const gapCm = pts[i + 1] - pts[i];
+      const inRange = (i >= Math.min(state.selA, state.selB) && i < Math.max(state.selA, state.selB));
+      ctx.strokeStyle = inRange ? "#e11d48" : "#0284c7";
+      ctx.lineWidth = inRange ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x1 + 3, gy + 10); ctx.lineTo(x2 - 3, gy + 10);
+      ctx.moveTo(x1 + 3, gy + 3); ctx.lineTo(x1 + 3, gy + 17);
+      ctx.moveTo(x2 - 3, gy + 3); ctx.lineTo(x2 - 3, gy + 17);
+      ctx.stroke();
+
+      ctx.fillStyle = inRange ? "#be123c" : "#0369a1";
+      ctx.font = "bold 11.5px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(gapCm + "cm", (x1 + x2) / 2, gy + 33);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText("第" + (i + 1) + "段", (x1 + x2) / 2, gy + 49);
+    }
+
+    // Selected interval average speed highlight card
+    const i1 = Math.min(state.selA, state.selB);
+    const i2 = Math.max(state.selA, state.selB);
+    const nGaps = Math.max(1, i2 - i1);
+    const sCm = pts[i2] - pts[i1];
+    const tSec = nGaps * spec.dt;
+    const vMs = (sCm / 100) / tSec;
+
+    const cy = 322;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(18, cy, W - 36, 72, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 13.5px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(`🎯 选中区段：${labels[i1]} → ${labels[i2]}（共 ${i2 - i1 + 1} 个像，只有 ${nGaps} 个时间间隔！）`, 32, cy + 25);
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 14px ui-monospace, Consolas, monospace";
+    ctx.fillText(`s = ${pts[i2]} − ${pts[i1]} = ${sCm} cm = ${(sCm/100).toFixed(2)} m ｜ t = ${nGaps}×${spec.dt} = ${tSec.toFixed(1)} s ｜ v平均 = ${vMs.toFixed(2)} m/s`, 32, cy + 54);
+
+    // Bottom dark telemetry bar
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 48, W - 32, 36, 9); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("📌 频闪看图铁律：等时间看间距（变大=加速 · 相等=匀速 · 变小=减速）；数时间永远【像的个数 − 1】！", W / 2, H - 25);
+  }
+
+  function renderControls() {
+    const spec = MODES[state.mode];
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    const labels = ["A", "B", "C", "D", "E", "F"];
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 切换 4 种高频频闪运动模式</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${state.mode === "uniform" ? "active" : ""}" id="s2-m1">① 匀速直线</button>
+          <button class="chip-btn ${state.mode === "accel" ? "danger active" : ""}" id="s2-m2">② 加速下落(苹果)</button>
+          <button class="chip-btn ${state.mode === "cone" ? "warn active" : ""}" id="s2-m3">③ 先加速后匀速</button>
+          <button class="chip-btn ${state.mode === "decel" ? "active" : ""}" id="s2-m4">④ 刹车减速</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 逐帧闪光曝光回放</span><span class="val-blue">${state.shownFrames} / 6 帧</span></div>
+        <div class="btn-row cols-2">
+          <button class="action-btn" id="s2-play">${state.playing ? "⏸ 暂停曝光" : "▶ 逐帧闪光拍摄"}</button>
+          <button class="chip-btn" id="s2-all">📷 显示全部 6 帧</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>3. 任选两点测某段平均速度</span><span class="val-amber">${labels[Math.min(state.selA,state.selB)]}→${labels[Math.max(state.selA,state.selB)]}</span></div>
+        <div class="btn-row cols-3">
+          <button class="chip-btn ${state.selA===0 && state.selB===5 ? "active" : ""}" id="s2-r1">全程 A→F</button>
+          <button class="chip-btn ${state.selA===0 && state.selB===2 ? "active" : ""}" id="s2-r2">前段 A→C</button>
+          <button class="chip-btn ${state.selA===3 && state.selB===5 ? "active" : ""}" id="s2-r3">后段 D→F</button>
+        </div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：这张频闪照是什么运动？A 到 F 有几个时间间隔？</div>
+            <div class="veil-sub">先让金琦口头判断“加速/减速/匀速”，再数清 A 到 F 有 6 个点到底是几个 Δt！</div>
+            <button class="reveal-btn" id="s2-rev">揭晓判断与暗坑</button>
+          </div>
+        ` : `
+          <div class="explain-txt">
+            <strong>运动判断：</strong>${spec.verdict}<br>
+            <strong>常考暗牌：</strong>${spec.trap}
+          </div>
+          <div class="slogan-box">💡 相同时间比路程 · 间距大就是快 · 时间间隔 = 点数 − 1</div>
+        `}
+      </div>
+    `;
+
+    const setM = (m) => { state.mode = m; state.shownFrames = 6; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s2-m1").onclick = () => setM("uniform");
+    document.getElementById("s2-m2").onclick = () => setM("accel");
+    document.getElementById("s2-m3").onclick = () => setM("cone");
+    document.getElementById("s2-m4").onclick = () => setM("decel");
+    document.getElementById("s2-play").onclick = () => {
+      if (!state.playing) { state.shownFrames = 1; state.playTimer = 0; }
+      state.playing = !state.playing;
+      lastTs = performance.now();
+      draw(); renderControls();
+    };
+    document.getElementById("s2-all").onclick = () => { state.playing = false; state.shownFrames = 6; draw(); renderControls(); };
+    document.getElementById("s2-r1").onclick = () => { state.selA = 0; state.selB = 5; draw(); renderControls(); };
+    document.getElementById("s2-r2").onclick = () => { state.selA = 0; state.selB = 2; draw(); renderControls(); };
+    document.getElementById("s2-r3").onclick = () => { state.selA = 3; state.selB = 5; draw(); renderControls(); };
+    const rev = document.getElementById("s2-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      state.playTimer += dt;
+      if (state.playTimer >= 0.55) {
+        state.playTimer = 0;
+        if (state.shownFrames < 6) { state.shownFrames++; draw(); renderControls(); }
+        else { state.playing = false; renderControls(); }
+      }
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 频闪实验室 · 逐帧闪光曝光</span>
+          <span class="stage-sub">原书 p.137 图 5-28 · 频闪照判匀速/变速与区间均速</span>
+        </div>
+        <canvas class="canvas-2d" id="s2-cv" style="flex:1;min-height:455px;"></canvas>
+      `;
+      canvas = document.getElementById("s2-cv");
+      draw(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); draw(); renderControls(); },
+    onResize() { draw(); }
+  };
+})();
+
+
+const Station3 = (() => {
+  let canvas, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+
+  // 4 signature Jiangsu exam traps!
+  const SCENARIOS = {
+    slope: {
+      title: "① 斜率对比：甲(4 m/s) vs 乙(2 m/s) 同起点出发",
+      tMax: 10, sMax: 45, vMax: 6,
+      carA: { name: "甲车", color: "#0284c7", s: (t) => 4 * t, v: (t) => 4 },
+      carB: { name: "乙车", color: "#d97706", s: (t) => 2 * t, v: (t) => 2 },
+      keyNote: "在 s-t 图中，图线越陡（倾斜程度越大），速度越大；在 v-t 图中，水平线越高，速度越大！",
+      trap: "千万别把 s-t 图里的斜线当成“爬上坡”！跑道是绝对水平的直线！"
+    },
+    flat: {
+      title: "② 横线头号大坑：s-t 水平线(静止) vs v-t 水平线(匀速)",
+      tMax: 10, sMax: 45, vMax: 6,
+      carA: { name: "甲(静止在20m)", color: "#e11d48", s: (t) => 20, v: (t) => 0 },
+      carB: { name: "乙(匀速3m/s)", color: "#059669", s: (t) => 3 * t, v: (t) => 3 },
+      keyNote: "红车甲的 s-t 线是平的 → 路程一直停在 20 m → 静止（v = 0）！绿车乙的 v-t 线是平的 → 速度一直是 3 m/s → 匀速！",
+      trap: "读图第一步必须【先看纵轴是 s 还是 v】！同样一条水平线，在 s-t 是静止，在 v-t 是匀速！"
+    },
+    cross: {
+      title: "③ 交点大反转：s-t 交点 = 相遇 ｜ v-t 交点 = 速度相等",
+      tMax: 10, sMax: 45, vMax: 6,
+      // Car A starts at s=0 with v=4 m/s; Car B starts ahead at s=12m with v=2 m/s -> Meet at t=6s, s=24m!
+      carA: { name: "甲(从0追赶,4m/s)", color: "#0284c7", s: (t) => 4 * t, v: (t) => 4 },
+      carB: { name: "乙(前12m起跑,2m/s)", color: "#d97706", s: (t) => 12 + 2 * t, v: (t) => 2 },
+      keyNote: "t = 6 s 时两车在 s-t 图相交于 s = 24 m → 说明此时甲车恰好追上乙车（相遇）！但两车速度始终不相等（4 ≠ 2）！",
+      trap: "口诀：s-t 交点表示“同一位置相遇”；v-t 交点只表示“此刻速度一样”，并不一定相遇！"
+    },
+    rest: {
+      title: "④ 折线休息坑：走 4 s(20 m) → 休息 3 s → 再走 3 s(15 m)",
+      tMax: 10, sMax: 45, vMax: 6,
+      carA: {
+        name: "小明(中途休息3s)", color: "#7c3aed",
+        s: (t) => t <= 4 ? 5 * t : (t <= 7 ? 20 : 20 + 5 * (t - 7)),
+        v: (t) => t <= 4 ? 5 : (t <= 7 ? 0 : 5)
+      },
+      carB: { name: "匀速参照(3.5m/s)", color: "#059669", s: (t) => 3.5 * t, v: (t) => 3.5 },
+      keyNote: "4~7 s 水平段小明在原地休息（v = 0）！求 0~10 s 全程平均速度时，休息的 3 s 必须算进总时间：v = 35 m / 10 s = 3.5 m/s！",
+      trap: "绝对不能漏掉休息的 3 s 而用 35 ÷ 7 = 5 m/s！"
+    }
+  };
+
+  const state = {
+    sc: "flat",
+    tCur: 5.0,
+    playing: false,
+    revealed: false
+  };
+
+  function draw() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 720, H = canvas.clientHeight || 455;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const spec = SCENARIOS[state.sc];
+    const t = state.tCur;
+    const sA = spec.carA.s(t), vA = spec.carA.v(t);
+    const sB = spec.carB.s(t), vB = spec.carB.v(t);
+
+    // Header (two clean rows so title & live readout NEVER overlap!)
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13.8px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(spec.title, 14, 21);
+
+    // === TOP TRACK: REAL HORIZONTAL STRAIGHT ROAD ===
+    const rx0 = 56, rx1 = W - 46, roadY = 82;
+    const toRX = (s) => rx0 + (s / spec.sMax) * (rx1 - rx0);
+
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 11.5px ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText(`⏱ t = ${t.toFixed(1)} s ｜ 甲: s = ${sA.toFixed(1)} m, v = ${vA.toFixed(1)} m/s ｜ 乙: s = ${sB.toFixed(1)} m, v = ${vB.toFixed(1)} m/s`, 16, 40);
+
+    ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(rx0 - 14, roadY - 30, (rx1 - rx0) + 28, 60, 10); ctx.fill(); ctx.stroke();
+
+    // Scale ticks along road (0, 10, 20, 30, 40 m)
+    for (let m = 0; m <= 40; m += 10) {
+      const x = toRX(m);
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, roadY - 26); ctx.lineTo(x, roadY + 26); ctx.stroke();
+      ctx.fillStyle = "#64748b"; ctx.font = "bold 10px Arial, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(m + "m", x, roadY + 42);
+    }
+
+    // Draw Car A (upper lane) & Car B (lower lane)
+    const drawCar = (x, y, col, label) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(x - 16, y - 9, 32, 17, 5); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 9.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(label, x, y + 3);
+    };
+    drawCar(toRX(sA), roadY - 12, spec.carA.color, "甲");
+    drawCar(toRX(sB), roadY + 12, spec.carB.color, "乙");
+
+    // === BOTTOM DUAL GRAPHS SIDE BY SIDE: LEFT = s-t, RIGHT = v-t ===
+    const gTop = 166, gBot = 382, gH = gBot - gTop;
+    const gap = 58;
+    const gW = (W - 96 - gap) / 2;
+
+    const drawPlot = (ox, title, yLabel, yMax, fnA, fnB, isST) => {
+      const toX = (tt) => ox + (tt / spec.tMax) * gW;
+      const toY = (val) => gBot - (val / yMax) * gH;
+
+      // Card background
+      ctx.fillStyle = "#fafafa"; ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(ox - 34, gTop - 28, gW + 52, gH + 58, 10); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = isST ? "#0369a1" : "#be123c";
+      ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(title, ox + gW / 2, gTop - 10);
+
+      // Grid
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+      for (let tt = 2; tt <= 10; tt += 2) {
+        ctx.beginPath(); ctx.moveTo(toX(tt), gTop); ctx.lineTo(toX(tt), gBot); ctx.stroke();
+      }
+      const yStep = isST ? 10 : 1;
+      for (let yy = yStep; yy <= yMax; yy += yStep) {
+        ctx.beginPath(); ctx.moveTo(ox, toY(yy)); ctx.lineTo(ox + gW, toY(yy)); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, gTop - 4); ctx.lineTo(ox, gBot); ctx.lineTo(ox + gW + 8, gBot);
+      ctx.stroke();
+
+      ctx.fillStyle = "#334155"; ctx.font = "bold 10px Arial, sans-serif";
+      ctx.textAlign = "right";
+      for (let yy = 0; yy <= yMax; yy += (isST ? 10 : 2)) {
+        ctx.fillText(String(yy), ox - 5, toY(yy) + 3.5);
+      }
+      ctx.fillStyle = isST ? "#0369a1" : "#be123c";
+      ctx.fillText(yLabel, ox + 16, gTop - 8);
+
+      ctx.fillStyle = "#334155"; ctx.textAlign = "center";
+      for (let tt = 0; tt <= 10; tt += 2) ctx.fillText(String(tt), toX(tt), gBot + 14);
+      ctx.fillText("t/s", ox + gW + 14, gBot + 3);
+
+      // Full curve (faded) + traced up to tCur (bold!)
+      const traceCurve = (fn, col) => {
+        ctx.save();
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k <= 100; k++) {
+          const tt = (k / 100) * spec.tMax;
+          const px = toX(tt), py = toY(fn(tt));
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1.0; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        const steps = Math.max(2, Math.round((t / spec.tMax) * 100));
+        for (let k = 0; k <= steps; k++) {
+          const tt = (k / 100) * spec.tMax;
+          const px = toX(tt), py = toY(fn(tt));
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      traceCurve(fnA, spec.carA.color);
+      traceCurve(fnB, spec.carB.color);
+
+      // Vertical time cursor line
+      const tx = toX(t);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(tx, gTop); ctx.lineTo(tx, gBot); ctx.stroke();
+      ctx.restore();
+
+      // Live dots
+      for (const [fn, col] of [[fnA, spec.carA.color], [fnB, spec.carB.color]]) {
+        ctx.beginPath(); ctx.arc(tx, toY(fn(t)), 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    };
+
+    drawPlot(46, "【左图】路程-时间图像 (s-t)", "s/m", spec.sMax, spec.carA.s, spec.carB.s, true);
+    drawPlot(46 + gW + gap, "【右图】速度-时间图像 (v-t)", "v/(m/s)", spec.vMax, spec.carA.v, spec.carB.v, false);
+
+    // Legend & bottom rule bar
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(14, H - 44, W - 28, 34, 9); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("📌 读图三步铁律：① 先看纵轴是 s 还是 v ！ ② s-t 水平=静止、斜线=匀速 ｜ v-t 水平=匀速 ！ ③ s-t 交点=相遇！", W / 2, H - 22);
+  }
+
+  function renderControls() {
+    const spec = SCENARIOS[state.sc];
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 切换 4 大图像毒瘤陷阱</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${state.sc === "slope" ? "active" : ""}" id="s3-c1">① 斜率比快慢</button>
+          <button class="chip-btn ${state.sc === "flat" ? "danger active" : ""}" id="s3-c2">② 横线静止/匀速</button>
+          <button class="chip-btn ${state.sc === "cross" ? "warn active" : ""}" id="s3-c3">③ 交点相遇坑</button>
+          <button class="chip-btn ${state.sc === "rest" ? "active" : ""}" id="s3-c4">④ 中途休息折线</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 拖动时间轴（跑道与双图同步走！）</span><span class="val-blue">${state.tCur.toFixed(1)} s</span></div>
+        <input type="range" id="s3-t" min="0" max="10" step="0.1" value="${state.tCur}">
+        <div class="btn-row cols-2" style="margin-top:6px;">
+          <button class="action-btn" id="s3-play">${state.playing ? "⏸ 暂停发车" : "▶ 双车同步开跑"}</button>
+          <button class="chip-btn" id="s3-rst">↺ 回到 t = 0</button>
+        </div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：盯着左图 s-t 和右图 v-t，两车分别在干嘛？</div>
+            <div class="veil-sub">先盖住结论问金琦：① 哪条水平线是静止，哪条水平线是匀速？② 切到模式④，休息的 3 s 要不要算进总时间？</div>
+            <button class="reveal-btn" id="s3-rev">揭晓读图密码</button>
+          </div>
+        ` : `
+          <div class="explain-txt">
+            <strong>图像翻译：</strong>${spec.keyNote}<br>
+            <strong class="bad">头号暗坑：</strong>${spec.trap}
+          </div>
+          <div class="slogan-box">💡 一看纵轴(s/v) · 二看线型(平/斜) · 三看交点(相遇/等速)</div>
+        `}
+      </div>
+    `;
+
+    const setSc = (sc) => { state.sc = sc; state.tCur = sc === "cross" ? 6.0 : (sc === "rest" ? 5.5 : 5.0); state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-c1").onclick = () => setSc("slope");
+    document.getElementById("s3-c2").onclick = () => setSc("flat");
+    document.getElementById("s3-c3").onclick = () => setSc("cross");
+    document.getElementById("s3-c4").onclick = () => setSc("rest");
+    document.getElementById("s3-t").oninput = (e) => { state.tCur = parseFloat(e.target.value); state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-play").onclick = () => { if (state.tCur >= 9.9) state.tCur = 0; state.playing = !state.playing; lastTs = performance.now(); renderControls(); };
+    document.getElementById("s3-rst").onclick = () => { state.tCur = 0; state.playing = false; draw(); renderControls(); };
+    const rev = document.getElementById("s3-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000) * 1.8;
+      state.tCur += dt;
+      if (state.tCur >= 10) { state.tCur = 10; state.playing = false; renderControls(); }
+      draw();
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 双图互译 · 跑道+s-t+v-t 三屏联动</span>
+          <span class="stage-sub">江苏大考头号拉分专题 · 彻底破除图像三大错觉</span>
+        </div>
+        <canvas class="canvas-2d" id="s3-cv" style="flex:1;min-height:455px;"></canvas>
+      `;
+      canvas = document.getElementById("s3-cv");
+      draw(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); draw(); renderControls(); },
+    onResize() { draw(); }
+  };
+})();
+
+
+const Station4 = (() => {
+  let canvas, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+
+  const state = {
+    mode: "ramp",      // "ramp" (斜面小车测平均速度) | "bridge" (南京长江大桥 6.77km vs 扬州 95km)
+    slope: "gentle",   // "gentle" (缓坡 3.0s) | "steep" (陡坡 1.5s)
+    errMode: "none",   // "none" | "lateStart" (过A点才计时 -> t偏小 -> v偏大)
+    prog: 0,           // 0..1 time progress on ramp
+    playing: false,
+    bridgeZoom: "bridge", // "bridge" (6.77km 必须+0.4km) | "yangzhou" (95km 车长可忽略!)
+    revealed: false
+  };
+
+  function getRampSpec() {
+    // Full ramp AC = 0.80 m (AB = 0.40 m, BC = 0.40 m). Uniform acceleration s = 0.5 a t^2
+    // Gentle: t_AC = 4.0 s => a = 2*0.80/16 = 0.10 m/s^2 => t_AB = sqrt(8) = 2.83 s, t_BC = 1.17 s
+    // Wait: let's make numbers super clean! AC = 0.90 m, AB = 0.45 m, BC = 0.45 m:
+    // Better: AC = 0.80 m, let t_AC = 2.5 s? No, let's pick textbook-classic clean numbers:
+    // AC = 0.80 m (80 cm), AB = 40 cm, BC = 40 cm:
+    // Gentle: t_AB = 2.8 s, t_AC = 4.0 s => t_BC = 1.2 s => v_AB = 0.14 m/s, v_AC = 0.20 m/s, v_BC = 0.33 m/s!
+    // Steep: t_AB = 1.4 s, t_AC = 2.0 s => t_BC = 0.6 s => too fast to time!
+    const tAC = state.slope === "gentle" ? 4.0 : 2.0;
+    const tAB = tAC / Math.SQRT2;
+    const tBC = tAC - tAB;
+    const tMeasAC = state.errMode === "lateStart" ? (tAC - 0.5) : tAC;
+    const vAB = 0.40 / tAB;
+    const vAC = 0.80 / tMeasAC;
+    const vBC = 0.40 / tBC;
+    return { tAC, tAB, tBC, tMeasAC, vAB, vAC, vBC };
+  }
+
+  function drawRamp(ctx, W, H) {
+    const sp = getRampSpec();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("情景① 江苏高频必考实验：测量斜面小车分段平均速度（AC = 80 cm，B 为中点）", 16, 25);
+
+    // Draw inclined ramp from A (top-right or top-left -> let's do top-left to bottom-right!)
+    const xA = 96, yA = state.slope === "gentle" ? 116 : 68;
+    const xC = W - 96, yC = 238;
+    const xB = (xA + xC) / 2, yB = (yA + yC) / 2;
+    const ang = Math.atan2(yC - yA, xC - xA);
+    const Lpx = Math.hypot(xC - xA, yC - yA);
+
+    // Table baseline
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(34, yC + 8, W - 68, 14);
+    // Support wood block under A
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(xA - 18, yA + 8, 38, yC - yA);
+
+    // Ramp plank
+    ctx.save();
+    ctx.translate(xA, yA);
+    ctx.rotate(ang);
+    ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2;
+    ctx.fillRect(-16, 0, Lpx + 42, 12);
+    ctx.strokeRect(-16, 0, Lpx + 42, 12);
+
+    // Metal bumper plate at C (for crisp sound stop!)
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(Lpx + 12, -32, 7, 32);
+
+    // Markers A (0 cm), B (40 cm), C (80 cm)
+    for (const [d, lbl] of [[0, "A (0 cm)"], [Lpx / 2, "B (40 cm)"], [Lpx, "C (80 cm)"]]) {
+      ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(d, -10); ctx.lineTo(d, 16); ctx.stroke();
+      ctx.fillStyle = "#be123c"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(lbl, d, 30);
+    }
+
+    // Cart position follows s = L * prog^2 (uniformly accelerated!)
+    const sFrac = state.prog * state.prog;
+    const cx = sFrac * Lpx;
+    // Draw cart (front bumper right at cx!)
+    ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cx - 46, -24, 46, 18, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(cx - 36, -5, 5, 0, Math.PI * 2); ctx.arc(cx - 10, -5, 5, 0, Math.PI * 2); ctx.fill();
+    // Red nose dot (head-to-head distance reference!)
+    ctx.beginPath(); ctx.arc(cx, -15, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#e11d48"; ctx.fill();
+    ctx.restore();
+
+    // Metal plate callout
+    ctx.fillStyle = "#334155"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("🔔 金属片（听撞击声准停表）", xC + 10, yC - 42);
+
+    // 3 Segment Average Speed Comparison Cards (v_BC > v_AC > v_AB!)
+    const cy = 278, bw = (W - 60) / 3;
+    const drawSegCard = (x, title, tVal, vVal, bg, bd, col, sub) => {
+      ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(x, cy, bw, 108, 11); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#334155"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(title, x + bw / 2, cy + 22);
+      ctx.fillStyle = col; ctx.font = "bold 19px ui-monospace, Consolas, monospace";
+      ctx.fillText(vVal.toFixed(2) + " m/s", x + bw / 2, cy + 54);
+      ctx.fillStyle = "#475569"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(tVal, x + bw / 2, cy + 78);
+      ctx.fillStyle = col; ctx.font = "bold 10.5px sans-serif";
+      ctx.fillText(sub, x + bw / 2, cy + 97);
+    };
+
+    drawSegCard(18, "前半段 AB (0.40 m)", `用时 tAB = ${sp.tAB.toFixed(2)} s`, sp.vAB, "#f8fafc", "#94a3b8", "#475569", "最慢（刚起步）");
+    drawSegCard(30 + bw, "全程 AC (0.80 m)", `记录 tAC = ${sp.tMeasAC.toFixed(2)} s`, sp.vAC, state.errMode === "lateStart" ? "#ffe4e6" : "#e0f2fe", state.errMode === "lateStart" ? "#e11d48" : "#0284c7", state.errMode === "lateStart" ? "#be123c" : "#0369a1", state.errMode === "lateStart" ? "⚠ 晚按表→t偏小→v偏大!" : "居中（非(vAB+vBC)/2）");
+    drawSegCard(42 + 2 * bw, "后半段 BC (0.40 m)", `用时 tBC = ${sp.tBC.toFixed(2)} s`, sp.vBC, "#dcfce7", "#059669", "#047857", "最快（越来越快）");
+
+    // Bottom bar
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 48, W - 32, 36, 9); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`⏱ t = ${(state.prog * sp.tAC).toFixed(2)} s ｜ 结论铁律：vBC > vAC > vAB（绝不能把小车放在 B 点静止释放来测 vBC！）`, W / 2, H - 25);
+  }
+
+  function drawBridge(ctx, W, H) {
+    const isBridge = state.bridgeZoom === "bridge";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("情景② 原书 p.137–138 例题对比：什么时候必须加车长？什么时候可以忽略车长？", 16, 25);
+
+    const xL = 56, xR = W - 56, yMid = 175;
+    const span = xR - xL;
+
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(22, 46, W - 44, 218, 12); ctx.fill(); ctx.stroke();
+
+    if (isBridge) {
+      // Scale: 6.77 km bridge + 0.40 km train = 7.17 km -> train is ~5.6% of total span (clearly visible!)
+      const bW = span * 0.86;
+      const tW = bW * (0.40 / 6.77); // ~32 px, impossible to ignore!
+      const bx0 = xL + tW + 10;
+      const bx1 = bx0 + bW;
+
+      // Water under Nanjing Yangtze Bridge
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(bx0, yMid + 12, bW, 40);
+      // Bridge piers
+      ctx.fillStyle = "#64748b";
+      for (let i = 0; i <= 5; i++) ctx.fillRect(bx0 + (i / 5) * (bW - 10), yMid + 8, 10, 44);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(bx0 - 4, yMid, bW + 8, 12);
+
+      // Train entering (left) & exiting (right)
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(bx0 - tW, yMid - 14, tW, 13);
+      ctx.fillStyle = "rgba(2,132,199,0.35)"; ctx.strokeStyle = "#0284c7";
+      ctx.fillRect(bx1, yMid - 14, tW, 13); ctx.strokeRect(bx1, yMid - 14, tW, 13);
+
+      // Brackets
+      ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(bx0, yMid - 38); ctx.lineTo(bx1 + tW, yMid - 38); ctx.stroke();
+      ctx.fillStyle = "#be123c"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("过南京长江大桥：桥长 6.77 km，车长 0.40 km（占桥长 6%，必须加上！）→ s₁ = 7.17 km", W / 2, yMid - 50);
+
+      ctx.fillStyle = "#0369a1"; ctx.font = "bold 12px sans-serif";
+      ctx.fillText("L桥 = 6.77 km", (bx0 + bx1) / 2, yMid + 72);
+      ctx.fillStyle = "#be123c";
+      ctx.fillText("+0.4 km", bx1 + tW / 2, yMid - 20);
+    } else {
+      // Scale: 95 km to Yangzhou! Train 0.40 km is only 0.42% of 95 km -> literally ~2.5 pixels!
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xL, yMid); ctx.lineTo(xR, yMid); ctx.stroke();
+
+      // Tiny 3px train dot
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(xL, yMid - 10, 4, 10);
+      ctx.fillStyle = "#0284c7"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("▲ 高铁 0.4 km 在 95 km 面前缩成一个小点！", xL, yMid - 22);
+
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("南京长江大桥 ──────────────────── 95 km ────────────────────▶ 扬州", W / 2, yMid + 36);
+      ctx.fillStyle = "#059669"; ctx.font = "bold 13.5px sans-serif";
+      ctx.fillText("车长 0.4 km 仅占 95 km 的 0.4% → 计算时间时可忽略车长，直接用 s₂ = 95 km！", W / 2, yMid - 54);
+    }
+
+    // Calculation summary box
+    const cy = 282;
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(22, cy, W - 44, 106, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px ui-monospace, Consolas, monospace"; ctx.textAlign = "left";
+    ctx.fillText("① 过桥速度：s₁ = 6.77 km + 0.4 km = 7.17 km，t₁ = 2 min = 1/30 h", 38, cy + 30);
+    ctx.fillText("   v = s₁ / t₁ = 7.17 km / (1/30 h) = 215.1 km/h", 38, cy + 56);
+    ctx.fillStyle = "#047857";
+    ctx.fillText("② 到扬州时间（忽略车长）：t₂ = 95 km / 215.1 km/h ≈ 0.44 h", 38, cy + 84);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 48, W - 32, 36, 9); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("📌 原书 p.138 建模反思：车长与桥长同量级必加车长；总路程远大于车长可把车看成“一个点”！", W / 2, H - 25);
+  }
+
+  function draw() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 720, H = canvas.clientHeight || 455;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    if (state.mode === "ramp") drawRamp(ctx, W, H);
+    else drawBridge(ctx, W, H);
+  }
+
+  function renderControls() {
+    const isRamp = state.mode === "ramp";
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 切换平均速度进阶实验台</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${isRamp ? "active" : ""}" id="s4-m1">① 斜面小车测均速</button>
+          <button class="chip-btn ${!isRamp ? "active" : ""}" id="s4-m2">② 南京大桥建模</button>
+        </div>
+      </div>
+
+      ${isRamp ? `
+        <div class="ctrl-block">
+          <div class="ctrl-head"><span>2. 坡度与计时误差模拟</span></div>
+          <div class="btn-row cols-2">
+            <button class="chip-btn ${state.slope === "gentle" ? "active" : ""}" id="s4-g">✅ 缓坡（好计时）</button>
+            <button class="chip-btn ${state.slope === "steep" ? "danger active" : ""}" id="s4-s">❌ 陡坡（太快）</button>
+          </div>
+          <div class="btn-row cols-2" style="margin-top:6px;">
+            <button class="chip-btn ${state.errMode === "none" ? "active" : ""}" id="s4-e0">正常 A 点按表</button>
+            <button class="chip-btn ${state.errMode === "lateStart" ? "danger active" : ""}" id="s4-e1">过 A 才按表(坑)</button>
+          </div>
+          <div class="btn-row cols-2" style="margin-top:7px;">
+            <button class="action-btn" id="s4-play">${state.playing ? "⏸ 暂停滑下" : "▶ 松手滑下"}</button>
+            <button class="chip-btn" id="s4-rst">↺ 放回 A 点</button>
+          </div>
+        </div>
+      ` : `
+        <div class="ctrl-block">
+          <div class="ctrl-head"><span>2. 缩放视角对比“车长要不要加”</span></div>
+          <div class="btn-row cols-2">
+            <button class="chip-btn ${state.bridgeZoom === "bridge" ? "danger active" : ""}" id="s4-b1">过 6.77 km 大桥</button>
+            <button class="chip-btn ${state.bridgeZoom === "yangzhou" ? "active" : ""}" id="s4-b2">开 95 km 到扬州</button>
+          </div>
+          <div class="mini-tip">直接点击切换，看 400 m 高铁在两种尺度下的视觉比例差异！</div>
+        </div>
+      `}
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：${isRamp ? "过 A 点才计时，测出平均速度偏大还是偏小？" : "为什么过桥要加 400 m，到扬州却不用加？"}</div>
+            <div class="veil-sub">${isRamp ? "再追问：能不能把小车直接放在 B 点静止松手，来测后半段 BC 的平均速度？" : "对比车长 0.4 km 分别占 6.77 km 和 95 km 的比例！"}</div>
+            <button class="reveal-btn" id="s4-rev">揭晓实验与建模结论</button>
+          </div>
+        ` : (isRamp ? `
+          <div class="explain-txt">
+            <strong>① 坡度要缓：</strong>延长下滑时间，减小测时误差；金属片用来<strong>听声准停表</strong>。<br>
+            <strong>② 误差分析：</strong>过了 A 点才计时 → 测得 t 偏小 → v = s/t <strong>偏大</strong>！<br>
+            <strong class="bad">③ 测 vBC 绝招：</strong>绝不能从 B 静止放（因为真实过 B 时已有速度！），必须算 <strong>tBC = tAC − tAB</strong>！
+          </div>
+          <div class="slogan-box">💡 斜面要缓减误差 · 晚按偏大 · 测 BC 只能用减法</div>
+        ` : `
+          <div class="explain-txt">
+            <strong>物理建模思维（原书 p.138）：</strong><br>
+            • 过桥/隧道：车长与桥长不能忽略 → 必须画双帧图加车长；<br>
+            • 跨城 95 km：车长仅占 0.4% → 简化成一个点，直接 s = 95 km！
+          </div>
+          <div class="slogan-box">💡 过桥必加车长 · 跨城远距看成点 · 单位运算可验算</div>
+        `)}
+      </div>
+    `;
+
+    document.getElementById("s4-m1").onclick = () => { state.mode = "ramp"; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s4-m2").onclick = () => { state.mode = "bridge"; state.playing = false; draw(); renderControls(); };
+    if (isRamp) {
+      document.getElementById("s4-g").onclick = () => { state.slope = "gentle"; state.prog = 0; state.playing = false; draw(); renderControls(); };
+      document.getElementById("s4-s").onclick = () => { state.slope = "steep"; state.prog = 0; state.playing = false; draw(); renderControls(); };
+      document.getElementById("s4-e0").onclick = () => { state.errMode = "none"; draw(); renderControls(); };
+      document.getElementById("s4-e1").onclick = () => { state.errMode = "lateStart"; draw(); renderControls(); };
+      document.getElementById("s4-play").onclick = () => { if (state.prog >= 0.99) state.prog = 0; state.playing = !state.playing; lastTs = performance.now(); renderControls(); };
+      document.getElementById("s4-rst").onclick = () => { state.prog = 0; state.playing = false; draw(); renderControls(); };
+    } else {
+      document.getElementById("s4-b1").onclick = () => { state.bridgeZoom = "bridge"; draw(); renderControls(); };
+      document.getElementById("s4-b2").onclick = () => { state.bridgeZoom = "yangzhou"; draw(); renderControls(); };
+    }
+    const rev = document.getElementById("s4-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing && state.mode === "ramp") {
+      const sp = getRampSpec();
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      state.prog += dt / sp.tAC;
+      if (state.prog >= 1) { state.prog = 1; state.playing = false; renderControls(); }
+      draw();
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 变速实验 &amp; 建模对比台</span>
+          <span class="stage-sub">斜面小车分段均速（vBC&gt;vAC&gt;vAB）&amp; 原书 p.137 南京大桥例题</span>
+        </div>
+        <canvas class="canvas-2d" id="s4-cv" style="flex:1;min-height:455px;"></canvas>
+      `;
+      canvas = document.getElementById("s4-cv");
+      draw(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); draw(); renderControls(); },
+    onResize() { draw(); }
+  };
+})();
+
+
+const LAB_V2 = (() => {
+  const stageCard = document.getElementById("stage-card");
+  const ctrlCard = document.getElementById("ctrl-card");
+  const guessBtn = document.getElementById("guess-btn");
+  const tabBtns = [...document.querySelectorAll(".tab-btn")];
+  const stations = { 1: Station1, 2: Station2, 3: Station3, 4: Station4 };
+
+  let activeId = 1;
+  let guessMode = false;
+
+  function switchTo(id) {
+    if (stations[activeId]) stations[activeId].unmount();
+    activeId = id;
+    tabBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.tab) === id));
+    stations[id].mount(stageCard, ctrlCard);
+  }
+
+  tabBtns.forEach(b => b.onclick = () => switchTo(Number(b.dataset.tab)));
+  guessBtn.onclick = () => {
+    guessMode = !guessMode;
+    guessBtn.classList.toggle("on", guessMode);
+    guessBtn.textContent = guessMode ? "🎓 先猜后验模式：已开启（隐藏结论）" : "🎓 先猜后验模式：关闭";
+    if (stations[activeId]) stations[activeId].setState({ revealed: false });
+  };
+  window.addEventListener("resize", () => { if (stations[activeId] && stations[activeId].onResize) stations[activeId].onResize(); });
+
+  window.LAB_V2 = {
+    isGuessMode: () => guessMode,
+    switchTo,
+    getStation: () => stations[activeId]
+  };
+  switchTo(1);
+  return window.LAB_V2;
+})();
+</script>
+</body>
+</html>
